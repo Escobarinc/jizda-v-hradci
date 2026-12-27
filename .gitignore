@@ -1,0 +1,12 @@
+.DS_Store
+.claude/
+assets/_src/
+assets/chars/
+node_modules/*
+!node_modules/three/
+node_modules/three/*
+!node_modules/three/build/
+!node_modules/three/examples/
+node_modules/three/examples/*
+!node_modules/three/examples/jsm/
+!node_modules/three/LICENSE

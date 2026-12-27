@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Jízda v Hradci">
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a5c"/><stop offset=".55" stop-color="#e8533a"/><stop offset="1" stop-color="#ffc861"/></linearGradient>
+    <clipPath id="c"><circle cx="120" cy="120" r="104"/></clipPath>
+  </defs>
+  <circle cx="120" cy="120" r="104" fill="url(#s)"/>
+  <g clip-path="url(#c)">
+    <circle cx="120" cy="150" r="46" fill="#ffe08a"/>
+    <!-- štíty domů na náměstí -->
+    <path d="M0 240V150h20l14-16 14 16h14v-12l16-18 16 18v12h52v-12l16-18 16 18v12h14l14-16 14 16h20v90z" fill="#1c120c"/>
+    <!-- silnice mizící k obzoru -->
+    <path d="M92 240l22-78h12l22 78z" fill="#3a3531"/>
+    <path d="M119 170h2l1 12h-4zM118 192h4l1.5 16h-7zM116.500 220h7l1.500 20h-10z" fill="#ffd27a"/>
+    <!-- Bílá věž -->
+    <path d="M104 162V66h32v96z" fill="#f6f1e6" stroke="#1c120c" stroke-width="6"/>
+    <path d="M98 66h44l-7-14h-30z" fill="#f6f1e6" stroke="#1c120c" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M106 52c0-20 28-20 28 0z" fill="#2c4a44" stroke="#1c120c" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M120 36V18" stroke="#1c120c" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="120" cy="90" r="10" fill="#1c120c"/><circle cx="120" cy="90" r="5.500" fill="#f6f1e6"/>
+    <path d="M114 114h12v18h-12zM114 140h12v16h-12z" fill="#1c120c"/>
+  </g>
+  <circle cx="120" cy="120" r="104" fill="none" stroke="#1c120c" stroke-width="10"/>
+  <circle cx="120" cy="120" r="113" fill="none" stroke="#f3c44a" stroke-width="5"/>
+</svg>
