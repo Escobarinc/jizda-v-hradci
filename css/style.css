@@ -153,3 +153,25 @@ kbd { font-family: var(--font); font-weight: 700; font-size: .78em; padding: .12
 @media (max-width:560px){.choices{grid-template-columns:repeat(2,minmax(120px,1fr))}}
 
 .speedo b, .clock, .money { font-family: var(--display); font-weight: 400; letter-spacing: .03em; }
+
+/* ---------- mobil na šířku (nízká obrazovka) ---------- */
+.screen { overflow-y: auto; }
+@media (max-height: 520px) {
+  .screen { place-items: start center; padding: 10px 16px; }
+  .logo { font-size: clamp(30px, 11vh, 52px); }
+  .logo img { flex-basis: auto; height: 1.5em; margin: 0 .2em 0 0; }
+  .logo.small { margin-bottom: 12px; }
+  .claim { margin: 10px 0 4px; font-size: 16px; }
+  .lead { font-size: 13px; line-height: 1.4; margin-bottom: 12px; }
+  .btn { padding: 9px 28px; font-size: 18px; }
+  .credits { margin-top: 12px; }
+  .hud-left { top: max(8px, env(safe-area-inset-top)); bottom: auto; width: 150px; left: max(10px, env(safe-area-inset-left)); }
+  #minimap { width: 150px; height: 84px; }
+  .joy { left: max(28px, env(safe-area-inset-left)); bottom: 22px; width: 116px; height: 116px; }
+  .tbtns { right: max(22px, env(safe-area-inset-right)); bottom: 18px; grid-template-columns: repeat(2, 58px); gap: 10px; }
+  .tb { width: 58px; height: 58px; }
+  .speedo { bottom: 160px; }
+  .toast { top: 44px; max-width: 46vw; font-size: 13px; }
+  .hint { bottom: 12%; }
+  .mission { top: 44px; left: 172px; max-width: 30vw; }
+}
