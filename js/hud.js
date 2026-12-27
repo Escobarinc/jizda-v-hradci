@@ -181,7 +181,7 @@ export class Hud {
     g.translate(W / 2, Hh * 0.6);
     g.rotate(game.camYaw + Math.PI);
     g.fillStyle = '#f2b544';
-    g.font = '800 11px "Bricolage Grotesque", sans-serif';
+    g.font = '800 11px "Barlow", sans-serif';
     g.textAlign = 'center';
     const R = Math.min(W, Hh) * 0.5 - 8;
     g.translate(0, -R);
@@ -203,7 +203,7 @@ export class Hud {
     const P = game.focus();
     const mark = (x, z, col, r, label) => {
       g.fillStyle = col; g.beginPath(); g.arc((x + H) * k, (z + H) * k, r, 0, 7); g.fill();
-      if (label) { g.fillStyle = '#f6efe6'; g.font = `700 ${Math.round(size / 75)}px "Bricolage Grotesque", sans-serif`; g.fillText(label, (x + H) * k + r + 3, (z + H) * k + 4); }
+      if (label) { g.fillStyle = '#f1f5ff'; g.font = `700 ${Math.round(size / 75)}px "Barlow", sans-serif`; g.fillText(label, (x + H) * k + r + 3, (z + H) * k + 4); }
     };
     for (const l of game.landmarks) mark(l.x, l.z, '#f2b544', size / 260, l.label);
     if (game.waypoint) mark(game.waypoint.x, game.waypoint.z, '#b98cff', size / 120);
