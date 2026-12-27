@@ -175,3 +175,19 @@ kbd { font-family: var(--font); font-weight: 700; font-size: .78em; padding: .12
   .hint { bottom: 12%; }
   .mission { top: 44px; left: 172px; max-width: 30vw; }
 }
+
+/* ---------- mapa města na úvodní obrazovce ---------- */
+.citymap { margin: 26px auto 0; max-width: 460px; }
+.citymap img { display: block; width: 100%; height: auto; }
+.citymap figcaption { margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); display: flex; gap: 6px 14px; justify-content: center; flex-wrap: wrap; align-items: center; }
+.citymap .k { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.citymap figcaption span { white-space: nowrap; }
+.k1 { background: #2de2e6; } .k2 { background: #ff2e7e; } .k3 { background: #2f9bff; }
+@media (min-width: 1080px) and (min-height: 560px) {
+  #menu .menu-card { max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 470px); column-gap: 44px; align-items: center; text-align: left; }
+  #menu .menu-card > * { grid-column: 1; }
+  #menu .citymap { grid-column: 2; grid-row: 1 / span 6; margin: 0; max-width: none; }
+  #menu .logo, #menu .menu-actions { justify-content: flex-start; }
+  #menu .lead { margin-left: 0; }
+}
+@media (max-height: 520px) { .citymap { max-width: 340px; margin-top: 14px; } }
