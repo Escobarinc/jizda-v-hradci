@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { clamp, lerp, rand, pick, wrapAngle, closestOnSeg } from './util.js';
 import { Weapons } from './weapons.js';
+import { MMA } from './mma.js';
+import { Party } from './party.js';
 import { Vehicle, makeKitCar, makeMotorbike, makeJet, makeCarMesh, makePoliceMesh, makeTrolleyMesh, makeHeliMesh, makeHuman, animateHuman, steerTo } from './entities.js';
 
 const ROAD_SPEED = { primary: 14, primary_link: 10, secondary: 13, secondary_link: 9, tertiary: 12, tertiary_link: 9, residential: 8.5, unclassified: 8.5, living_street: 5, busway: 9 };
@@ -55,6 +57,8 @@ export class Game {
     scene.add(pm);
     this.player = { mesh: pm, x: 0, z: 0, y: 0, vy: 0, h: 0, hp: 100, speed: 0 };
     this.weapons = new Weapons(this);
+    this.mma = new MMA(this);
+    this.party = new Party(this);
     // start vždy u Mariánského (morového) sloupu na Velkém náměstí
     this.column = { x: 40, z: -6 };
     const start = city.freeSpotNear(this.column.x + 6, this.column.z, 0, 4);
@@ -305,6 +309,8 @@ export class Game {
     if (this.heli) { this.heli.rotor = 0; this.heli.vx = this.heli.vz = this.heli.vy = 0; this.heli.dead = false; this.heli.hp = 100; this.heli.mesh.rotation.x = this.heli.mesh.rotation.z = 0; }
     this.player.mesh.visible = true;
     this.spawnLineup();
+    if (this.mma?.active) this.mma.finish(true);
+    if (this.party?.active) this.party.stop();
     this.weapons?.clearAll();
     this.hud.bigMsg('RESTART', 'Zpátky u morového sloupu');
   }
@@ -404,6 +410,7 @@ export class Game {
   /* =============== POMOCNÉ =============== */
   focus() {
     if (this.mode === 'foot') return this.player;
+    if (this.mode === 'mma') return this.mma.focusPt();
     return this.vehicle;
   }
   allVehicles() {
@@ -437,8 +444,11 @@ export class Game {
     else if (this.mode === 'heli') this.updateHeli(dt);
     else if (this.mode === 'jet') this.updateJet(dt);
     else if (this.mode === 'trolley') this.updateRide(dt);
+    else if (this.mode === 'mma') this.mma.update(dt);
+    if (this.mma?.active && this.mode !== 'mma') this.mma.update(dt); // divák: zápas běží, hráč se volně pohybuje
+    if (this.party?.active) this.party.update(dt);
 
-    if (inp.hit('KeyE')) this.handleE();
+    if (inp.hit('KeyE') && this.mode !== 'mma') this.handleE();
 
     this.updateTraffic(dt);
     this.updateTrolleys(dt);
@@ -565,6 +575,17 @@ export class Game {
       if (this.jetSnd <= 0) { this.jetSnd = 0.12; this.audio?.noise?.(0.14, 0.07, 420); }
     }
   }
+
+  /** Akce na Velkém náměstí (zápas / party): hráč pěšky daleko od náměstí se přenese k nim. */
+  goToSquare() {
+    const P = this.player;
+    if (this.mode !== 'foot' || Math.hypot(P.x + 16, P.z - 2) < 140) return;
+    const s = this.city.freeSpotNear(12, 24, 0, 6);
+    P.x = s.x; P.z = s.z; P.y = this.city.ground(s.x, s.z); P.vy = 0;
+    this.camYaw = Math.atan2(-16 - P.x, 2 - P.z);
+  }
+  toggleMma() { if (this.mma.active) this.mma.finish(); else { if (this.party.active) this.party.stop(); this.goToSquare(); this.mma.start('watch'); } }
+  toggleParty() { if (!this.party.active) this.goToSquare(); this.party.toggle(); }
 
   hurt(n, why) {
     const P = this.player;
@@ -954,6 +975,7 @@ export class Game {
 
   /* --------------- policie --------------- */
   updatePolice(dt) {
+    if (this.mode === 'mma') return; // během zápasu policie nezasahuje
     const F = this.focus();
     const want = this.wanted === 0 ? 0 : Math.min(6, this.wanted + (this.wanted > 2 ? 1 : 0));
     if (this.police.length < want && Math.random() < dt * 0.8) this.spawnPolice();
@@ -1147,6 +1169,7 @@ export class Game {
 
   /* --------------- kamera --------------- */
   updateCamera(dt) {
+    if (this.mode === 'mma' || (this.mma?.active && this.mma.cinematic)) { this.mma.camera(this.camera, dt); return; }
     let tx, ty, tz, dist, heading = null;
     if (this.mode === 'foot') { const P = this.player; tx = P.x; ty = P.y + 1.6; tz = P.z; dist = this.camFar ? 11 : 6.5; }
     else if (this.mode === 'car') { const v = this.vehicle; tx = v.x; ty = v.y + 1.8; tz = v.z; dist = this.camFar ? 15 : 9.5; heading = Math.abs(v.v) > 2 ? (v.v > 0 ? v.h : v.h) : null; }
@@ -1189,6 +1212,7 @@ export class Game {
   /** Kontextová nápověda pro E. */
   hint() {
     const P = this.player;
+    if (this.mode === 'mma') return null;
     if (this.mode === 'foot') {
       for (const t of this.trolleys) if (t.wait > 0.5 && Math.hypot(t.veh.x - P.x, t.veh.z - P.z) < 9) {
         const n = this.nextStop(t);

@@ -197,3 +197,10 @@ kbd { font-family: var(--font); font-weight: 700; font-size: .78em; padding: .12
 .tb { width: 58px; height: 58px; }
 .tb-f { background: rgba(255,46,126,.75); }
 @media (max-height: 520px) { .tbtns { grid-template-columns: repeat(4, 52px); gap: 8px; } .tb { width: 52px; height: 52px; font-size: 19px; } }
+
+/* ---------- akce na náměstí ---------- */
+.events { position: absolute; right: 16px; top: max(96px, calc(env(safe-area-inset-top) + 96px)); display: flex; flex-direction: column; gap: 6px; pointer-events: auto; z-index: 31; }
+.events button { font: 700 13px var(--font); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; cursor: pointer; text-align: left; backdrop-filter: blur(6px); }
+.events button:hover { background: rgba(255,46,126,.45); }
+body.mma-on .events { display: none; }
+@media (max-width: 700px), (pointer: coarse) { .events { top: max(84px, calc(env(safe-area-inset-top) + 84px)); right: 10px; } .events button { font-size: 12px; padding: 6px 9px; } }

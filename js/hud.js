@@ -86,6 +86,7 @@ export class Hud {
         heli: [['Stoupat', 'Mezerník'], ['Klesat', 'Shift'], ['Otáčení', 'A / D']],
         jet: [['Plyn', 'W / S'], ['Zatáčení', 'A / D'], ['Stoupat', 'Mezerník'], ['Klesat', 'Shift']],
         trolley: [['Vystoupit v zastávce', 'E']],
+        mma: [['Rána', 'myš / F'], ['Kop', 'G / Q'], ['Kryt', 'Shift']],
       }[m] || [];
       e.keys.innerHTML = k.map(([a, b]) => `<div>${a} <kbd>${b}</kbd></div>`).join('');
     });
@@ -96,7 +97,7 @@ export class Hud {
       const pl = this.city.placeName(F.x, F.z);
       e.locName.textContent = pl.street || pl.district;
       e.locSub.textContent = pl.street ? pl.district : 'Hradec Králové';
-      e.locIcon.textContent = { foot: '⌂', car: '🚗', heli: '✚', trolley: '🚎', jet: '✈' }[game.mode] || '⌂';
+      e.locIcon.textContent = { foot: '⌂', car: '🚗', heli: '✚', trolley: '🚎', jet: '✈', mma: '🥊' }[game.mode] || '⌂';
     }
     this.drawMini(game);
   }
@@ -166,7 +167,7 @@ export class Hud {
     }
     g.restore();
     // hráč (šipka)
-    const h = game.mode === 'foot' ? game.player.h : game.mode === 'trolley' ? game.ride.veh.h : game.vehicle.h;
+    const h = game.mode === 'foot' || game.mode === 'mma' ? game.player.h : game.mode === 'trolley' ? game.ride.veh.h : game.vehicle.h;
     g.save();
     g.translate(W / 2, Hh * 0.6);
     g.rotate(game.camYaw - h);

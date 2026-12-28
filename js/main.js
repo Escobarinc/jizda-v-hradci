@@ -218,6 +218,8 @@ async function run(city, progress) {
   $('loading').hidden = true;
   $('hud').hidden = false;
   if (input.touch) $('touch').hidden = false;
+  $('btn-mma').addEventListener('click', (e) => { e.stopPropagation(); e.currentTarget.blur(); game.toggleMma(); });
+  $('btn-party').addEventListener('click', (e) => { e.stopPropagation(); e.currentTarget.blur(); game.toggleParty(); });
   input.enabled = true;
   hud.toast(input.touch
     ? 'Vítej u morového sloupu! Vedle stojí sportovní auto, motorka, dodávka, policie, hasiči, vrtulník a stíhačka – dojdi k nim a ťukni na E.'
