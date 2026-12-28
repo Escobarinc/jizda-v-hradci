@@ -326,6 +326,8 @@ async function run(city, progress) {
     if (input.hit('KeyM')) { if (hud.bigMapOpen) hud.closeBigMap(); else hud.openBigMap(game); }
     if (input.hit('KeyT')) { if (hud.teleportOpen) hud.closeTeleport(); else hud.openTeleport(game); }
     if (input.hit('KeyR')) game.restart();
+    if (input.hit('KeyO') && !game.mma.active) game.toggleMma();
+    if (input.hit('KeyP') && game.mode !== 'mma') game.toggleParty();
     // jetpack: J krátce = zapnout / TURBO, podržet J = vypnout
     if (input.down('KeyJ')) { jHold += dt; if (jHold > 0.6 && !jOff) { jOff = true; if (game.jetpack) game.toggleJetpack(false); } }
     else { if (jHold > 0 && jHold <= 0.6 && !jOff) game.jetpackPress(); jHold = 0; jOff = false; }
