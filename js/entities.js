@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clamp, pick, wrapAngle } from './util.js';
 import { labelTexture } from './textures.js';
-import { KIT, kitCar, kitHuman, animateKitHuman } from './models.js';
+import { KIT, kitCar, kitHuman, animateKitHuman, CAR_LIGHTS } from './models.js';
 
 /* =========================================================
  *  MATERIÁLY
@@ -376,58 +376,119 @@ export function makeJet() {
   return g;
 }
 
-/** Trolejbus (12 m) – zaoblená skříň, sběrače, číslo linky. */
+/** Trolejbus (12 m, nízkopodlažní) – okna se sloupky, dveře, kola v podbězích, střešní výzbroj, sběrače. */
 export function makeTrolleyMesh(ref) {
   const g = new THREE.Group();
-  const L = 12, W = 2.55, H = 3.05;
-  const shape = roundedShape([[-L / 2, 0.35], [-L / 2, H], [L / 2 - 0.25, H], [L / 2, H - 0.5], [L / 2, 0.35]], 0.25);
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: W - 0.3, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.14, bevelSegments: 4, curveSegments: 6 });
+  const L = 12, W = 2.55, H = 3.1, hw = W / 2;
+  const box = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
+  const white = new THREE.MeshPhysicalMaterial({ color: '#f3f4f1', roughness: 0.32, metalness: 0.15, clearcoat: 0.8, clearcoatRoughness: 0.1, envMapIntensity: 1.5 });
+  const red = new THREE.MeshPhysicalMaterial({ color: '#c8202a', roughness: 0.35, clearcoat: 0.7 });
+  const blue = new THREE.MeshPhysicalMaterial({ color: '#1f4fa3', roughness: 0.35, clearcoat: 0.7 });
+  const skirt = std('#2b2e33', { roughness: 0.7 });
+  const grey = std('#b9bcc0', { roughness: 0.5, metalness: 0.3 });
+  const glass = CAR_LIGHTS.cabin;
+  // skříň: šikmé čelo, zaoblené hrany
+  const shape = roundedShape([[-L / 2, 0.38], [-L / 2, H - 0.08], [-L / 2 + 0.3, H], [L / 2 - 0.55, H], [L / 2 - 0.08, H - 0.75], [L / 2, 1.2], [L / 2, 0.38]], 0.3);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: W - 0.3, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.13, bevelSegments: 4, curveSegments: 8 });
   geo.translate(0, 0, -(W - 0.3) / 2);
   geo.rotateY(-Math.PI / 2);
   geo.computeVertexNormals();
-  const white = new THREE.MeshPhysicalMaterial({ color: '#f2f2ee', roughness: 0.35, clearcoat: 0.6 });
   g.add(new THREE.Mesh(geo, white));
-  // pás oken
+  const axF = L / 2 - 2.75, axR = -L / 2 + 3.3;
   for (const s of [-1, 1]) {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.15, L - 1.6), glassM);
-    win.position.set(s * (W / 2 + 0.005), 2.05, -0.3);
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.32, L - 0.4), std('#c8262b', { roughness: 0.4 }));
-    stripe.position.set(s * (W / 2 + 0.006), 0.75, 0);
-    g.add(win, stripe);
-    // dveře
-    for (const z of [3.6, 0.4, -3.2]) {
-      if (s < 0) continue;
-      const dr = new THREE.Mesh(new THREE.BoxGeometry(0.035, 2.1, 1.2), glassM);
-      dr.position.set(W / 2 + 0.008, 1.45, z);
-      g.add(dr);
+    const X = s * (hw + 0.004);
+    // tmavý pás kolem oken + skla se sloupky
+    box(0.03, 1.5, L - 0.9, darkM, X, 2.1, -0.15);
+    const doors = s > 0 ? [3.9, 0.3, -3.3] : [];
+    const z0 = -L / 2 + 0.75, z1 = L / 2 - 1.15, n = 8, step = (z1 - z0) / n;
+    for (let i = 0; i < n; i++) {
+      const zc = z0 + step * (i + 0.5);
+      if (doors.some((d) => Math.abs(d - zc) < 1.0)) continue;
+      box(0.035, 1.22, step - 0.12, glass, s * (hw + 0.012), 2.12, zc);
+      box(0.04, 0.035, step - 0.12, darkM, s * (hw + 0.016), 2.5, zc); // větrací okénko
     }
+    // dveře: dvě křídla ve tmavém rámu, sklo až dolů
+    for (const d of doors) {
+      box(0.035, 2.25, 1.42, darkM, s * (hw + 0.012), 1.52, d);
+      for (const k of [-1, 1]) box(0.04, 2.05, 0.6, glass, s * (hw + 0.02), 1.52, d + k * 0.33);
+      box(0.045, 0.06, 1.3, chromeM, s * (hw + 0.024), 1.25, d); // madlo
+    }
+    // spodní lem, červený a modrý pruh
+    box(0.03, 0.34, L - 0.5, skirt, X, 0.55, 0);
+    box(0.032, 0.2, L - 0.5, red, s * (hw + 0.006), 0.84, 0);
+    box(0.032, 0.07, L - 0.5, blue, s * (hw + 0.006), 0.99, 0);
+    // podběhy
+    for (const z of [axF, axR]) {
+      const arch = new THREE.Mesh(new THREE.CircleGeometry(0.68, 20, 0, Math.PI), darkM);
+      arch.rotation.y = s * Math.PI / 2;
+      arch.position.set(s * (hw + 0.012), 0.46, z);
+      g.add(arch);
+    }
+    // číslo linky na boku
+    const sd = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.3), new THREE.MeshBasicMaterial({ map: labelTexture(ref, '#111', '#ffb020', 128, 52) }));
+    sd.position.set(s * (hw + 0.03), 2.78, s > 0 ? L / 2 - 1.6 : -L / 2 + 1.6);
+    sd.rotation.y = s * Math.PI / 2;
+    g.add(sd);
+    // zpětná zrcátka
+    box(0.5, 0.05, 0.05, darkM, s * (hw + 0.2), 2.55, L / 2 - 0.35);
+    box(0.06, 0.48, 0.22, darkM, s * (hw + 0.44), 2.3, L / 2 - 0.3);
   }
-  const front = new THREE.Mesh(new THREE.BoxGeometry(W - 0.25, 1.6, 0.04), glassM);
-  front.position.set(0, 1.95, L / 2 + 0.12);
-  g.add(front);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(W * 0.7, 0.35, L * 0.45), std('#cfd0cc'));
-  roof.position.set(0, H + 0.3, -0.8);
-  g.add(roof);
-  for (const x of [-0.32, 0.32]) {
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 6.4, 6), darkM);
-    pole.rotation.x = Math.PI / 2 - 0.42;
-    pole.position.set(x, H + 1.65, -L / 2 + 0.4);
+  // čelo: velké šikmé sklo, tmavá maska, nárazník, světla
+  const ws = new THREE.Mesh(new THREE.BoxGeometry(W - 0.3, 1.75, 0.04), glass);
+  ws.position.set(0, 1.98, L / 2 + 0.07); ws.rotation.x = -0.26;
+  g.add(ws);
+  const info = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.34), new THREE.MeshBasicMaterial({ map: labelTexture(ref, '#111', '#ffb020', 256, 52) }));
+  info.position.set(0, 2.72, L / 2 - 0.07); info.rotation.x = -0.26;
+  g.add(info);
+  box(W - 0.2, 0.5, 0.06, darkM, 0, 0.98, L / 2 + 0.14);
+  box(W - 0.1, 0.3, 0.14, skirt, 0, 0.52, L / 2 + 0.12);
+  for (const s of [-1, 1]) {
+    box(0.42, 0.16, 0.05, CAR_LIGHTS.head, s * 0.88, 0.98, L / 2 + 0.18);
+    box(0.14, 0.14, 0.05, std('#ffb020', { emissive: '#ff9a10', emissiveIntensity: 0.4 }), s * 1.16, 0.98, L / 2 + 0.18);
+    box(0.02, 0.9, 0.02, darkM, s * 0.45, 1.75, L / 2 + 0.22).rotation.z = s * 0.5; // stěrače
+  }
+  box(0.52, 0.12, 0.02, plateM, 0, 0.55, L / 2 + 0.2);
+  // záď: okno, číslo linky, světla, nárazník
+  box(W - 0.5, 0.95, 0.04, glass, 0, 2.2, -L / 2 - 0.14);
+  const rs = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.3), new THREE.MeshBasicMaterial({ map: labelTexture(ref, '#111', '#ffb020', 128, 52) }));
+  rs.position.set(0, 2.86, -L / 2 - 0.16); rs.rotation.y = Math.PI;
+  g.add(rs);
+  box(W - 0.1, 0.3, 0.12, skirt, 0, 0.52, -L / 2 - 0.1);
+  box(W - 0.3, 0.2, 0.03, red, 0, 0.84, -L / 2 - 0.15);
+  for (const s of [-1, 1]) box(0.16, 0.55, 0.05, CAR_LIGHTS.tail, s * (hw - 0.22), 1.35, -L / 2 - 0.15);
+  // střecha: klimatizace, trakční výzbroj, kryty
+  box(W * 0.62, 0.3, 1.9, grey, 0, H + 0.15, 3.1);
+  for (const z of [2.5, 3.1, 3.7]) box(W * 0.5, 0.02, 0.4, darkM, 0, H + 0.31, z);
+  box(W * 0.7, 0.36, 3.2, grey, 0, H + 0.18, -0.4);
+  box(W * 0.56, 0.26, 1.5, std('#9a9da2', { roughness: 0.6 }), 0, H + 0.13, -3.4);
+  for (const s of [-1, 1]) box(0.1, 0.22, L - 2.2, white, s * (hw - 0.28), H + 0.1, -0.3);
+  // sběrače: od základny na střeše šikmo dozadu a nahoru k trolejím
+  const a = 0.42, PL = 6.4, bz = -1.3, by = H + 0.42;
+  box(0.95, 0.12, 0.5, darkM, 0, by - 0.06, bz);
+  for (const x of [-0.3, 0.3]) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, PL, 6), darkM);
+    pole.rotation.x = -(Math.PI / 2 - a);
+    pole.position.set(x, by + Math.sin(a) * PL / 2, bz - Math.cos(a) * PL / 2);
     g.add(pole);
+    box(0.07, 0.1, 0.3, std('#5a5d62', { metalness: 0.6, roughness: 0.4 }), x, by + Math.sin(a) * PL + 0.02, bz - Math.cos(a) * PL); // botka
+    const spring = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 6), chromeM);
+    spring.rotation.x = -(Math.PI / 2 - 0.2); spring.position.set(x, by + 0.1, bz - 0.35);
+    g.add(spring);
+    // stahovací lano k zádi
+    const ex = bz - Math.cos(a) * PL * 0.93, ey = by + Math.sin(a) * PL * 0.93, rz = -L / 2 - 0.1, ry = H - 0.1;
+    const len = Math.hypot(ex - rz, ey - ry);
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, len, 4), darkM);
+    rope.position.set(x, (ey + ry) / 2, (ex + rz) / 2);
+    rope.rotation.x = Math.atan2(rz - ex, ry - ey) + Math.PI;
+    g.add(rope);
   }
+  // kola (zadní dvojmontáž = širší)
   const wheels = [], fr = [];
-  for (const [x, z, f] of [[-1, L / 2 - 2.5, 1], [1, L / 2 - 2.5, 1], [-1, -L / 2 + 3.2, 0], [1, -L / 2 + 3.2, 0]]) {
-    const w = wheel(x * (W / 2 - 0.25), z, 0.5, 0.32, f);
+  for (const [x, z, f] of [[-1, axF, 1], [1, axF, 1], [-1, axR, 0], [1, axR, 0]]) {
+    const w = wheel(x * (hw - (f ? 0.1 : 0.13)), z, 0.5, f ? 0.3 : 0.36, f);
     g.add(w.steer);
     wheels.push(w.spin);
     if (f) fr.push(w.steer);
-  }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.36), new THREE.MeshBasicMaterial({ map: labelTexture(ref, '#111', '#ffb020', 256, 52) }));
-  sign.position.set(0, H - 0.25, L / 2 + 0.16);
-  g.add(sign);
-  for (const s of [-1, 1]) {
-    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.16, 0.06), lightM);
-    hl.position.set(s * 0.9, 0.75, L / 2 + 0.14);
-    g.add(hl);
   }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   g.userData = { L, W, wheels, front: fr };

@@ -281,6 +281,8 @@ const LIGHT_GEO = new THREE.BoxGeometry(0.34, 0.13, 0.05);
 export const CAR_LIGHTS = {
   head: new THREE.MeshStandardMaterial({ color: '#f4f6f8', emissive: '#fff2cf', emissiveIntensity: 0, roughness: 0.15, metalness: 0.3 }),
   tail: new THREE.MeshStandardMaterial({ color: '#8a1414', emissive: '#ff1a10', emissiveIntensity: 0, roughness: 0.2, metalness: 0.2 }),
+  // okna MHD: ve dne zrcadlí oblohu, v noci svítí vnitřkem
+  cabin: new THREE.MeshStandardMaterial({ color: '#465566', emissive: '#ffe6b8', emissiveIntensity: 0, roughness: 0.06, metalness: 0.9, envMapIntensity: 1.8 }),
 };
 
 export function pickCarType() {

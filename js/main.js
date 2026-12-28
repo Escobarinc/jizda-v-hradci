@@ -295,7 +295,7 @@ async function run(city, progress) {
     starMat.opacity = clamp(1 - day * 2, 0, 1) * (1 - weather.cloud);
     const night = clamp(1 - day * 1.6, 0, 1);
     world.update(dt, game.time, night);
-    CAR_LIGHTS.head.emissiveIntensity = night * 6; CAR_LIGHTS.tail.emissiveIntensity = night * 3.5;
+    CAR_LIGHTS.head.emissiveIntensity = night * 6; CAR_LIGHTS.tail.emissiveIntensity = night * 3.5; CAR_LIGHTS.cabin.emissiveIntensity = night * 0.42;
     rain.visible = weather.rain;
     if (rain.visible) {
       rain.position.set(camera.position.x, camera.position.y - 20, camera.position.z);
