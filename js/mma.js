@@ -432,7 +432,7 @@ body.mma-on #wpn{display:none!important}`;
       for (const f of this.all) { if (this.walk(f, dt) === false) done = false; }
       if (done) {
         // 3) všichni v ringu → moderátor: „Jedeme bomby!“
-        this.phase = 'announce'; this.t = 0; this.status = '🎤 Jedeme bomby!';
+        this.phase = 'announce'; this.t = 0; this.say('bomby', 'Dámy a pánové… jedeme bomby!'); this.status = '🎤 JEDEME BOMBY!';
         this.music = null; this.musicDone = false; this.fanfare(); setTimeout(() => (this.musicDone = true), 5200);
       }
     } else if (ph === 'announce') {
