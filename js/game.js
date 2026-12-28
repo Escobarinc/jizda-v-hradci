@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, lerp, rand, pick, wrapAngle, closestOnSeg } from './util.js';
+import { Weapons } from './weapons.js';
 import { Vehicle, makeKitCar, makeMotorbike, makeJet, makeCarMesh, makePoliceMesh, makeTrolleyMesh, makeHeliMesh, makeHuman, animateHuman, steerTo } from './entities.js';
 
 const ROAD_SPEED = { primary: 14, primary_link: 10, secondary: 13, secondary_link: 9, tertiary: 12, tertiary_link: 9, residential: 8.5, unclassified: 8.5, living_street: 5, busway: 9 };
@@ -53,6 +54,7 @@ export class Game {
     const pm = makeHuman({ name: 'Casual_Male', female: false, scale: 1, tint: false, shirt: '#c8452c', pants: '#253044', hair: '#3a2716', skin: '#f0c9a6' });
     scene.add(pm);
     this.player = { mesh: pm, x: 0, z: 0, y: 0, vy: 0, h: 0, hp: 100, speed: 0 };
+    this.weapons = new Weapons(this);
     // start vždy u Mariánského (morového) sloupu na Velkém náměstí
     this.column = { x: 40, z: -6 };
     const start = city.freeSpotNear(this.column.x + 6, this.column.z, 0, 4);
@@ -303,6 +305,7 @@ export class Game {
     if (this.heli) { this.heli.rotor = 0; this.heli.vx = this.heli.vz = this.heli.vy = 0; this.heli.dead = false; this.heli.hp = 100; this.heli.mesh.rotation.x = this.heli.mesh.rotation.z = 0; }
     this.player.mesh.visible = true;
     this.spawnLineup();
+    this.weapons?.clearAll();
     this.hud.bigMsg('RESTART', 'Zpátky u morového sloupu');
   }
 
@@ -442,6 +445,7 @@ export class Game {
     this.updatePeds(dt);
     this.updatePolice(dt);
     this.updateHeliIdle(dt);
+    this.weapons?.update(dt);
     this.vehicleCollisions();
     this.updateMission(dt);
     this.updateCamera(dt);
@@ -462,6 +466,8 @@ export class Game {
     const swimming = !city.buildingAt(P.x, P.z) && city.isWater(P.x, P.z);
     let sp = ml > 0.05 ? (sprint ? 8.2 : 4.3) * Math.min(1, ml) : 0;
     if (swimming) sp *= 0.45;
+    const flying = this.jetpack && P.y > city.roofHeight(P.x, P.z, P.y + 0.6) + 0.3;
+    if (flying && ml > 0.05) sp = (this.jetTurbo ? 65 : 13) * Math.min(1, ml); // jetpack: ve vzduchu rychleji, TURBO 5× (Shift tu znamená klesání)
     if (ml > 0.05) {
       mx /= ml; mz /= ml;
       P.h += wrapAngle(Math.atan2(mx, mz) - P.h) * Math.min(1, dt * 12);
@@ -473,13 +479,26 @@ export class Game {
     // skok + gravitace (lze stát na střeše)
     const g2 = city.roofHeight(P.x, P.z, P.y + 0.6);
     const floor = swimming ? city.ground(P.x, P.z) - 0.9 : g2;
-    if (inp.hit('Space') && P.y <= floor + 0.05 && !swimming) P.vy = 5.2;
-    P.vy -= 15 * dt;
+    let thrust = false;
+    if (this.jetpack) {
+      // jetpack: mezerník = tah nahoru, X = klesání, bez ovládání zůstane viset ve vzduchu
+      thrust = inp.down('Space');
+      const down = inp.down('KeyX', 'ControlLeft') || (sprint && P.y > floor + 0.3); // ve vzduchu Shift = dolů
+      if (thrust) P.vy = Math.min(this.jetTurbo ? 30 : 9, P.vy + (this.jetTurbo ? 70 : 26) * dt);
+      else if (down) P.vy = Math.max(-14, P.vy - 20 * dt);
+      else if (P.y > floor + 0.3) P.vy *= Math.max(0, 1 - dt * 4); // bez ovládání visí ve vzduchu (klesá se jen na X)
+      else P.vy -= 15 * dt;
+      if (P.y > floor + 160) P.vy = Math.min(P.vy, 0);
+    } else {
+      if (inp.hit('Space') && P.y <= floor + 0.05 && !swimming) P.vy = 5.2;
+      P.vy -= 15 * dt;
+    }
     P.y += P.vy * dt;
     if (P.y <= floor) {
-      if (P.vy < -14) this.hurt((-P.vy - 14) * 6, 'pád');
-      P.y = floor; P.vy = 0;
+      if (P.vy < -14 && !this.jetpack) this.hurt((-P.vy - 14) * 6, 'pád');
+      P.y = floor; P.vy = Math.max(0, thrust ? P.vy : 0);
     }
+    this.updateJetpackFx(dt, thrust);
     // srážka s vozidly
     for (const v of this.allVehicles()) {
       const d = Math.hypot(v.x - P.x, v.z - P.z);
@@ -496,8 +515,55 @@ export class Game {
     m.visible = true;
     m.position.set(P.x, P.y, P.z);
     m.rotation.y = P.h;
-    animateHuman(m, sp, dt, P.y > floor + 0.25 ? 'air' : null);
+    this.punchT = Math.max(0, (this.punchT || 0) - dt);
+    animateHuman(m, sp, dt, P.y > floor + 0.25 ? 'air' : this.punchT > 0 ? 'punch' : null);
     this.hud.setSpeed(null);
+  }
+
+  /** Jetpack (raketový batoh): zapnout / vypnout. */
+  toggleJetpack(on = !this.jetpack) {
+    this.jetpack = on;
+    if (on && !this.jetMesh) {
+      const g = new THREE.Group();
+      const metal = new THREE.MeshStandardMaterial({ color: '#8e979e', metalness: 0.8, roughness: 0.3 });
+      const red = new THREE.MeshStandardMaterial({ color: '#c4161c', roughness: 0.4 });
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.16), red); pack.position.set(0, 1.25, -0.22);
+      g.add(pack);
+      this.jetFlames = [];
+      for (const sx of [-0.13, 0.13]) {
+        const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.55, 12), metal); tank.position.set(sx, 1.22, -0.33);
+        const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.12, 12), metal); noz.position.set(sx, 0.89, -0.33);
+        const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.weapons?.fireT, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+        fl.position.set(sx, 0.62, -0.33);
+        g.add(tank, noz, fl);
+        this.jetFlames.push(fl);
+      }
+      g.scale.setScalar(0.76); g.position.set(0, 0.3, 0.04); // postava je štíhlá – batoh menší a těsně na zádech
+      this.player.mesh.add(g);
+      this.jetMesh = g;
+    }
+    if (this.jetMesh) this.jetMesh.visible = on;
+    if (!on) this.jetTurbo = false;
+    this.toast(on ? '🚀 Jetpack zapnutý · J znovu = TURBO · podržet J = vypnout · mezerník nahoru, Shift dolů' : 'Jetpack vypnutý');
+  }
+  /** J krátce: vypnuto → zapnuto → TURBO (5×) → zapnuto …; podržet J = vypnout. */
+  jetpackPress() {
+    if (!this.jetpack) { this.toggleJetpack(true); return; }
+    this.jetTurbo = !this.jetTurbo;
+    this.toast(this.jetTurbo ? '🔥 Jetpack TURBO – 5× rychleji! (J = normální · podržet J = vypnout)' : '🚀 Jetpack normální rychlost (J = TURBO · podržet J = vypnout)');
+  }
+  updateJetpackFx(dt, thrust) {
+    if (!this.jetMesh || !this.jetpack) return;
+    const t = performance.now() / 1000;
+    for (const [i, fl] of this.jetFlames.entries()) {
+      const s = thrust ? 0.55 + 0.15 * Math.sin(t * 40 + i) : 0.18 + 0.04 * Math.sin(t * 30 + i);
+      fl.scale.set(s * 0.7, s * 1.6, s);
+      fl.position.y = 0.85 - s * 0.6;
+    }
+    if (thrust) {
+      this.jetSnd = (this.jetSnd || 0) - dt;
+      if (this.jetSnd <= 0) { this.jetSnd = 0.12; this.audio?.noise?.(0.14, 0.07, 420); }
+    }
   }
 
   hurt(n, why) {
@@ -634,6 +700,7 @@ export class Game {
     const a = inp.axes();
     v.drive(dt, { throttle: a.y, steer: -a.x, hand: inp.down('Space') }, this.city);
     if (v.lastImpact > 6) this.audio.crash(v.lastImpact);
+    this.weapons?.runOver(v);
     if (v.dead && v.sink > 2.4) {
       this.toast('Auto skončilo v řece!');
       this.exit();
@@ -812,6 +879,14 @@ export class Game {
     for (let i = this.peds.length - 1; i >= 0; i--) {
       const p = this.peds[i];
       if (Math.hypot(p.x - F.x, p.z - F.z) > 190) { this.scene.remove(p.mesh); this.peds.splice(i, 1); continue; }
+      if (p.state === 'fight') { // rvačka s hráčem (pozici a směr řídí weapons.updateFighters)
+        p.timer -= dt;
+        const m = p.mesh, u = m.userData; u.punchT = Math.max(0, (u.punchT || 0) - dt);
+        m.position.set(p.x, this.city.surface(p.x, p.z, m.position.y + 0.6), p.z);
+        animateHuman(m, 0, dt, u.punchT > 0 ? 'punch' : null);
+        if (p.timer <= 0) { p.state = 'flee'; p.timer = 5; }
+        continue;
+      }
       // srážka
       if (p.state !== 'down') {
         for (const v of movers) {
@@ -1078,6 +1153,14 @@ export class Game {
     else if (this.mode === 'heli') { const v = this.vehicle; tx = v.x; ty = v.y + 3; tz = v.z; dist = this.camFar ? 34 : 22; heading = v.h; }
     else if (this.mode === 'jet') { const v = this.vehicle; tx = v.x; ty = v.y + 3; tz = v.z; dist = (this.camFar ? 40 : 26) + v.spd * 0.04; heading = v.h; }
     else { const v = this.ride.veh; tx = v.x; ty = v.y + 3.5; tz = v.z; dist = 18; heading = v.h; }
+    // se zbraní v ruce: kamera přes pravé rameno, zaměřovač míří do prostoru vedle postavy
+    const armed = this.mode === 'foot' && this.weapons?.slot > 0;
+    this.aimT = lerp(this.aimT || 0, armed ? 1 : 0, Math.min(1, dt * 6));
+    if (this.aimT > 0.01 && this.mode === 'foot') {
+      const rx = -Math.cos(this.camYaw), rz = Math.sin(this.camYaw), k = this.aimT;
+      tx += rx * 0.95 * k; tz += rz * 0.95 * k; ty += 0.15 * k;
+      dist = lerp(dist, this.camFar ? 6 : 3.8, k);
+    }
     if (heading !== null && this.time - this.lastMouse > 1.5) this.camYaw += wrapAngle(heading - this.camYaw) * Math.min(1, dt * 2.2);
     const pitch = this.camPitch + (this.mode === 'heli' ? 0.15 : 0);
     const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
@@ -1094,6 +1177,7 @@ export class Game {
     const cy = Math.max(this.city.ground(cx, cz) + 0.6, ty + D * Math.sin(pitch));
     this.camera.position.set(cx, cy, cz);
     this.camera.lookAt(tx, ty, tz);
+    this.weapons?.applyShake(this.camera);
   }
 
   updateAudio() {

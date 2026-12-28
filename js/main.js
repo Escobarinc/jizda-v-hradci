@@ -311,7 +311,7 @@ async function run(city, progress) {
   }
 
   // ---------- smyčka ----------
-  let last = performance.now();
+  let last = performance.now(), jHold = 0, jOff = false;
   let paused = false;
   const perf = { t: 0, n: 0 };
   function frame(now) {
@@ -324,6 +324,9 @@ async function run(city, progress) {
     if (input.hit('KeyM')) { if (hud.bigMapOpen) hud.closeBigMap(); else hud.openBigMap(game); }
     if (input.hit('KeyT')) { if (hud.teleportOpen) hud.closeTeleport(); else hud.openTeleport(game); }
     if (input.hit('KeyR')) game.restart();
+    // jetpack: J krátce = zapnout / TURBO, podržet J = vypnout
+    if (input.down('KeyJ')) { jHold += dt; if (jHold > 0.6 && !jOff) { jOff = true; if (game.jetpack) game.toggleJetpack(false); } }
+    else { if (jHold > 0 && jHold <= 0.6 && !jOff) game.jetpackPress(); jHold = 0; jOff = false; }
     if (input.hit('Escape')) { hud.closeBigMap(); hud.closeTeleport(); $('controls').hidden = true; }
     paused = hud.bigMapOpen || hud.teleportOpen;
     if (!paused) {

@@ -191,3 +191,9 @@ kbd { font-family: var(--font); font-weight: 700; font-size: .78em; padding: .12
   #menu .lead { margin-left: 0; }
 }
 @media (max-height: 520px) { .citymap { max-width: 340px; margin-top: 14px; } }
+
+/* dotyk: 7 tlačítek (zbraň, střelba, jetpack) */
+.tbtns { grid-template-columns: repeat(3, 58px); gap: 10px; }
+.tb { width: 58px; height: 58px; }
+.tb-f { background: rgba(255,46,126,.75); }
+@media (max-height: 520px) { .tbtns { grid-template-columns: repeat(4, 52px); gap: 8px; } .tb { width: 52px; height: 52px; font-size: 19px; } }

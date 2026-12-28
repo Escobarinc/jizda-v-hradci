@@ -24,8 +24,13 @@ export class Input {
     });
     // bez zamčení myši: otáčení tažením
     let drag = false;
-    canvas.addEventListener('mousedown', () => (drag = true));
-    addEventListener('mouseup', () => (drag = false));
+    canvas.addEventListener('mousedown', (e) => {
+      drag = true;
+      if (e.button === 0) { this.mouseBtn = true; this.pressed.add('Mouse0'); } // střelba levým tlačítkem
+    });
+    addEventListener('mouseup', (e) => { drag = false; if (e.button === 0) this.mouseBtn = false; });
+    this.wheel = 0; // kolečko myši – přepínání zbraní
+    canvas.addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
     addEventListener('mousemove', (e) => {
       if (document.pointerLockElement === canvas || drag) { this.mouseDX += e.movementX; this.mouseDY += e.movementY; }
     });
